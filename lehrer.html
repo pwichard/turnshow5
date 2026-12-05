@@ -64,16 +64,16 @@ td.el.full{background:color-mix(in srgb,var(--ok) 13%,transparent)}
 </form>
 <div class="band" id="main" hidden>
  <h1>Turn-Show: Wer ist wie weit?</h1>
- <p class="lead">Jede Nummer hat einen festen Code. Welches Kind zu welcher Nummer gehört, steht nur auf deiner Liste, hier gibt es keine Namen. <span class="live"><span class="dot" id="dot"></span><span id="livet">verbinde …</span></span></p>
+ <div class="row" id="kltabs" style="margin:4px 0 10px;gap:8px"></div><p class="lead">Jede Gruppe hat einen festen Code. Welches Kind zu welcher Gruppe gehört, steht nur auf deiner Liste, hier gibt es keine Namen. <span class="live"><span class="dot" id="dot"></span><span id="livet">verbinde …</span></span></p>
  <div class="stats">
-  <div class="stat"><b id="sN">0</b><span>Nummern vergeben</span></div>
+  <div class="stat"><b id="sN">0</b><span>Gruppen vergeben</span></div>
   <div class="stat"><b id="sFrei">0</b><span>noch frei</span></div>
   <div class="stat"><b id="sAvg">–</b><span>Ø Stationen</span></div>
   <div class="stat"><b id="sFin">0</b><span>Kür geschafft</span></div>
   <div class="stat"><b id="sAct">0</b><span>gerade aktiv</span></div>
  </div>
  <div class="tools">
-  <div class="row" style="margin:0"><label class="live"><input type="checkbox" id="alle"> auch freie Nummern zeigen</label><button type="button" class="ghost" id="reload">Neu laden</button></div>
+  <div class="row" style="margin:0"><label class="live"><input type="checkbox" id="alle"> auch freie Gruppen zeigen</label><button type="button" class="ghost" id="reload">Neu laden</button></div>
   <div class="row" style="margin:0"><button type="button" class="ghost" id="print">Drucken</button><button type="button" class="ghost" id="copy">Tabelle kopieren</button><button type="button" class="ghost" id="out">Abmelden</button></div>
  </div>
  <p class="msg" id="msg" role="status"></p>
@@ -82,18 +82,22 @@ td.el.full{background:color-mix(in srgb,var(--ok) 13%,transparent)}
   <tbody id="tb"><tr><td class="empty">Wird geladen …</td></tr></tbody>
  </table></div>
  
- <div class="legend"><span>Farbig = erledigt, gestrichelt = noch offen.</span><span><i style="background:var(--red)"></i><b>A</b> Analyse im Theorieraum</span><span><i style="background:var(--blue)"></i><b>Ü</b> Üben in der Halle</span><span>Kür-Spalte: <b>G</b> Kür gestalten, <b>W</b> Wahlelemente und Feedback, <b>K</b> Kür vorgeführt</span><span>„Freigeben“ löscht den Spielstand. Die Nummer behält ihren Code und kann neu vergeben werden. 10 Wochen nach der Vergabe wird jede Nummer automatisch freigegeben.</span></div>
+ <div class="legend"><span>Farbig = erledigt, gestrichelt = noch offen.</span><span><i style="background:var(--red)"></i><b>A</b> Analyse im Theorieraum</span><span><i style="background:var(--blue)"></i><b>Ü</b> Üben in der Halle</span><span>Kür-Spalte: <b>G</b> Kür gestalten, <b>W</b> Wahlelemente und Feedback, <b>K</b> Kür vorgeführt</span><span>„Freigeben“ löscht den Spielstand. Die Gruppe behält ihren Code und kann neu vergeben werden. 10 Wochen nach der Vergabe wird jede Gruppe automatisch freigegeben.</span></div>
 </div>
 <script>
 {
 const API="https://script.google.com/macros/s/AKfycbyUeLMaY2zLKpWP3tj8Sfq2VCmBwpRv4xv5segNVkK2QH5UvO67Qnv0gZ9E1Q8G1z7e/exec",KK='turnshow-lehrer-key';
+const KL=[{n:'Klasse 1',l:['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15']},{n:'Klasse 2',l:'ABCDEFGHIJKLMNO'.split('')},{n:'Klasse 3',l:['Rot','Blau','Grün','Gelb','Orange','Lila','Rosa','Türkis','Braun','Grau','Schwarz','Weiß','Gold','Silber','Beige']},{n:'Klasse 4',l:['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV']}];
+let KC=0;const SPK=()=>KC?'turnshow'+(KC+1):'turnshow';const LB=nr=>KL[KC].l[nr-1]||nr;
 const CHAIN=[['a1','Analyse Rolle vorwärts','a'],['h1','Üben Rolle vorwärts','h'],['a2','Analyse Rolle rückwärts','a'],['h2','Üben Rolle rückwärts','h'],['a3','Analyse Handstand','a'],['h3','Üben Handstand','h'],['a4','Analyse Kopfstand','a'],['h4','Üben Kopfstand','h'],['a5','Analyse Rad','a'],['h5','Üben Rad','h'],['a6','Analyse Flugrolle','a'],['h6','Üben Flugrolle','h'],['a7','Kür gestalten','a'],['a8','Wahlelemente und Feedback','a'],['k1','Kür','k']],COLS=[['Rolle vorwärts',['a1','h1']],['Rolle rückwärts',['a2','h2']],['Handstand',['a3','h3']],['Kopfstand',['a4','h4']],['Rad',['a5','h5']],['Flugrolle',['a6','h6']],['Kür',['a7','a8','k1']]],LET={a7:'G',a8:'W',k1:'K'},FIN='k1';
 const CN=Object.fromEntries(CHAIN.map(c=>[c[0],c]));
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtT=t=>{if(!t)return '–';const d=new Date(t);return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})};
 const fmtM=m=>{m=+m||0;return m<60?m+' Min.':Math.floor(m/60)+' Std. '+(m%60)+' Min.'};
-$('hd').innerHTML='<th>Nr.</th><th>Code</th><th>Erledigt</th>'+COLS.map(c=>'<th class="el">'+c[0]+'</th>').join('')+'<th>Punkte</th><th>Spielzeit</th><th>Zuletzt aktiv</th><th></th>';
+$('kltabs').innerHTML=KL.map((k,i)=>'<button type="button" class="'+(i?'ghost':'')+'" data-kc="'+i+'">'+k.n+'</button>').join('');
+$('kltabs').onclick=e=>{const b=e.target.closest('[data-kc]');if(!b)return;KC=+b.dataset.kc;[...$('kltabs').children].forEach((x,i)=>x.className=i===KC?'':'ghost');live=[];lastOk=Date.now();$('tb').innerHTML='<tr><td class="empty">Wird geladen …</td></tr>';load()};
+$('hd').innerHTML='<th>Gruppe</th><th>Code</th><th>Erledigt</th>'+COLS.map(c=>'<th class="el">'+c[0]+'</th>').join('')+'<th>Punkte</th><th>Spielzeit</th><th>Zuletzt aktiv</th><th></th>';
 const NC=7+COLS.length;
 const cells=r=>COLS.map(([_,g])=>{const all=g.every(i=>r.ids.includes(i));return '<td class="el'+(all&&r.used?' full':'')+'"><div class="boxes">'+g.map(i=>{const c=CN[i],d=r.ids.includes(i);return '<span class="bx '+c[2]+(d?' d':'')+'" title="'+esc(c[1]+(d?': erledigt':': offen'))+'">'+(LET[i]||(c[2]==='a'?'A':'Ü'))+'</span>'}).join('')+'</div></td>'}).join('');
 let live=[],key='',hidAt=0,timer=null,lastOk=0;
@@ -102,14 +106,14 @@ function render(){const alle=$('alle').checked,u=live.filter(r=>r.used);
  $('sAvg').textContent=u.length?(u.reduce((s,r)=>s+r.ids.length,0)/u.length).toLocaleString('de-DE',{maximumFractionDigits:1}):'–';
  $('sFin').textContent=u.filter(r=>r.ids.includes(FIN)).length;$('sAct').textContent=u.filter(r=>Date.now()-(r.t||0)<10*60e3).length;
  const v=alle?live:u;
- if(!v.length){$('tb').innerHTML='<tr><td colspan="'+NC+'" class="empty">Noch keine Nummer vergeben. Sobald ein Kind „Neue Nummer holen“ tippt, erscheint es hier.</td></tr>';return}
- $('tb').innerHTML=v.map(r=>'<tr class="'+(r.used?'':'frei')+'"><td><span class="nm">'+r.nr+'</span>'+(r.used?'':'<span class="tag">frei</span>')+'</td><td class="pin">'+esc(r.pin)+'</td><td class="num"><span class="cnt">'+r.ids.length+'</span><span class="grp"> / '+CHAIN.length+'</span></td>'+cells(r)+'<td class="num">'+esc(r.pts)+'</td><td class="num">'+(r.used?esc(fmtM(r.min)):'–')+'</td><td class="num">'+esc(fmtT(r.t))+'</td><td>'+(r.used?'<button class="del" type="button" data-frei="'+r.nr+'">Freigeben</button>':'')+'</td></tr>').join('')}
+ if(!v.length){$('tb').innerHTML='<tr><td colspan="'+NC+'" class="empty">In '+KL[KC].n+' ist noch keine Gruppe vergeben. Sobald eine Gruppe „Neue Gruppe holen“ tippt, erscheint sie hier.</td></tr>';return}
+ $('tb').innerHTML=v.map(r=>'<tr class="'+(r.used?'':'frei')+'"><td><span class="nm">'+esc(LB(r.nr))+'</span>'+(r.used?'':'<span class="tag">frei</span>')+'</td><td class="pin">'+esc(r.pin)+'</td><td class="num"><span class="cnt">'+r.ids.length+'</span><span class="grp"> / '+CHAIN.length+'</span></td>'+cells(r)+'<td class="num">'+esc(r.pts)+'</td><td class="num">'+(r.used?esc(fmtM(r.min)):'–')+'</td><td class="num">'+esc(fmtT(r.t))+'</td><td>'+(r.used?'<button class="del" type="button" data-frei="'+r.nr+'">Freigeben</button>':'')+'</td></tr>').join('')}
 const AQ=[],RF={'2':'🙂','1':'😐','0':'🙁'};
 function renderAnt(){const el=$('antw');if(!el)return;const u=live.filter(r=>r.used&&r.ant&&Object.keys(r.ant).length);
  if(!u.length){el.innerHTML='<p class="small">Noch keine Antworten in eigenen Worten.</p>';return}
  el.innerHTML=AQ.map(([id,q])=>{const l=u.filter(r=>r.ant[id]);if(!l.length)return '';return '<details><summary><b>'+esc(q)+'</b> ('+l.length+')</summary><ul>'+l.map(r=>'<li><b>Nr. '+r.nr+':</b> '+esc(r.ant[id].t)+(r.ant[id].r?' <span class="small">('+String(r.ant[id].r).split('').map(c=>RF[c]||'').join('')+')</span>':' <span class="small">(noch nicht bewertet)</span>')+'</li>').join('')+'</ul></details>'}).join('')}
 function setLive(s,t){$('dot').className='dot '+s;$('livet').textContent=t}
-async function load(){if(!key)return;try{const r=await fetch(API+'?key='+encodeURIComponent(key),{cache:'no-store'});const t=await r.text();let d;try{d=JSON.parse(t)}catch(e){d=null}
+async function load(){if(!key)return;try{const r=await fetch(API+'?key='+encodeURIComponent(key)+'&spiel='+SPK(),{cache:'no-store'});const t=await r.text();let d;try{d=JSON.parse(t)}catch(e){d=null}
   if(!Array.isArray(d)){if(!lastOk){key='';showLock('Der Schlüssel stimmt nicht.')}return}
   live=d.filter(x=>x&&x.nr).map(x=>({nr:+x.nr,pin:String(x.pin||''),used:!!x.used,ids:Array.isArray(x.ids)?x.ids.filter(i=>CN[i]):[],pts:+x.pts||0,min:+x.min||0,t:+x.t||0,ant:(x.ant&&typeof x.ant==='object')?x.ant:{}}));
   renderAnt();lastOk=Date.now();setLive('on','live, zuletzt '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));render()}
@@ -121,13 +125,13 @@ $('out').onclick=()=>{key='';live=[];render();showLock('')};
 $('tb').addEventListener('click',async e=>{const b=e.target.closest('[data-frei]');if(!b)return;const nr=+b.dataset.frei;
  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Stand löschen?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='Freigeben'}},4000);return}
  b.disabled=true;b.textContent='wird freigegeben …';
- try{await fetch(API,{method:'POST',mode:'no-cors',body:JSON.stringify({a:'frei',nr,key})})}catch(x){}
+ try{await fetch(API,{method:'POST',mode:'no-cors',body:JSON.stringify({a:'frei',nr,key,spiel:SPK()})})}catch(x){}
  setTimeout(load,2500)});
 $('reload').onclick=load;$('alle').onchange=render;$('print').onclick=()=>window.print();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){hidAt=Date.now();return}
  if(key&&hidAt&&Date.now()-hidAt>2*60e3){key='';live=[];render();showLock('Bitte den Schlüssel erneut eingeben.');return}
  if(key)load()});
-$('copy').onclick=async()=>{const txt=['Nr.\tCode\tvergeben\tStationen\t'+CHAIN.map(c=>c[1]).join('\t')+'\tPunkte\tSpielzeit (Min.)\tZuletzt aktiv'].concat(live.map(r=>[r.nr,r.pin,r.used?'ja':'',r.ids.length,...CHAIN.map(c=>r.ids.includes(c[0])?'x':''),r.pts,r.min,fmtT(r.t)].join('\t'))).join('\n');
+$('copy').onclick=async()=>{const txt=[KL[KC].n+'\nGruppe\tCode\tvergeben\tStationen\t'+CHAIN.map(c=>c[1]).join('\t')+'\tPunkte\tSpielzeit (Min.)\tZuletzt aktiv'].concat(live.map(r=>[LB(r.nr),r.pin,r.used?'ja':'',r.ids.length,...CHAIN.map(c=>r.ids.includes(c[0])?'x':''),r.pts,r.min,fmtT(r.t)].join('\t'))).join('\n');
  try{await navigator.clipboard.writeText(txt);$('msg').textContent='Tabelle kopiert. In Excel einfügen.';$('msg').className='msg good'}catch(x){$('msg').textContent='Kopieren hat nicht geklappt.';$('msg').className='msg bad'}};
 try{localStorage.removeItem(KK)}catch(e){}showLock('');
 }
